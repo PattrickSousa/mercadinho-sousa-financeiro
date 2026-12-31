@@ -34,6 +34,7 @@ jobs:
           mkdir -p www
           cp index.html styles.css app.js www/
           cp icon-192.png icon-512.png www/
+          cp logo-mercadinho-sousa.png www/
           cp manifest.json www/
 
       - name: Criar projeto Android
@@ -41,6 +42,24 @@ jobs:
 
       - name: Sincronizar aplicativo
         run: npx cap sync android
+
+      - name: Aplicar logo aos ícones Android
+        run: |
+          python3 -m pip install pillow
+          python3 - <<'PY'
+          from PIL import Image
+          from pathlib import Path
+          src=Image.open('logo-mercadinho-sousa.png').convert('RGBA')
+          res=Path('android/app/src/main/res')
+          sizes={'mipmap-mdpi':48,'mipmap-hdpi':72,'mipmap-xhdpi':96,'mipmap-xxhdpi':144,'mipmap-xxxhdpi':192}
+          for folder,size in sizes.items():
+              target=res/folder
+              target.mkdir(parents=True,exist_ok=True)
+              icon=src.resize((size,size),Image.Resampling.LANCZOS)
+              icon.save(target/'ic_launcher.png')
+              icon.save(target/'ic_launcher_round.png')
+              icon.save(target/'ic_launcher_foreground.png')
+          PY
 
       - name: Compilar APK de teste
         working-directory: android
