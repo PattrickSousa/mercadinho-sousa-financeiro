@@ -294,10 +294,58 @@ async function generateDailyReport() {
   }
 }
 async function exportBackup(){
-  const data={app:"Mercadinho Sousa Financeiro",version:1,exportedAt:new Date().toISOString(),transactions:await all("transactions"),debts:await all("debts")};
-  const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
-  const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=`backup-mercadinho-sousa-${todayISO()}.json`;a.click();URL.revokeObjectURL(url);
-  $("backupStatus").textContent=`Backup gerado em ${new Date().toLocaleString("pt-BR")}.`;showToast("Backup baixado!");
+  const button = $("exportBtn");
+  const originalText = button.textContent;
+  button.disabled = true;
+  button.textContent = "Preparando backup…";
+  try {
+    const data = {
+      app: "Mercadinho Sousa Financeiro",
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      transactions: await all("transactions"),
+      debts: await all("debts")
+    };
+    const json = JSON.stringify(data, null, 2);
+    const fileName = "backup-mercadinho-sousa-" + todayISO() + ".json";
+    const nativeFiles = window.Capacitor?.Plugins?.Filesystem;
+    const nativeShare = window.Capacitor?.Plugins?.Share;
+    if (window.Capacitor?.isNativePlatform?.() && nativeFiles && nativeShare) {
+      const saved = await nativeFiles.writeFile({
+        path: fileName,
+        data: json,
+        directory: "DOCUMENTS",
+        recursive: true
+      });
+      $("backupStatus").textContent = "Backup salvo no armazenamento do aparelho.";
+      await nativeShare.share({
+        title: "Backup - Mercadinho Sousa Financeiro",
+        text: "Cópia de segurança dos dados financeiros.",
+        url: saved.uri,
+        dialogTitle: "Salvar ou compartilhar backup"
+      });
+      showToast("Backup criado. Escolha onde salvar ou compartilhar.");
+    } else {
+      const blob = new Blob([json], {type:"application/json"});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      $("backupStatus").textContent = "Backup preparado em " + new Date().toLocaleString("pt-BR") + ".";
+      showToast("Backup gerado. Verifique os downloads.");
+    }
+  } catch (err) {
+    console.error(err);
+    $("backupStatus").textContent = "Não foi possível criar o backup.";
+    showToast("Erro ao criar backup. Tente novamente.");
+  } finally {
+    button.disabled = false;
+    button.textContent = originalText;
+  }
 }
 async function importBackup(file){
   try{
