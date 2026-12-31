@@ -1,5 +1,5 @@
 
-const CACHE = "sousa-financeiro-v6";
+const CACHE = "sousa-financeiro-v7";
 
 const FILES = [
   "./",
