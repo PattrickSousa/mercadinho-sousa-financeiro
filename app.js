@@ -169,6 +169,13 @@ function openDebtDetail(id){
 function escapeHTML(value) {
   return String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 }
+async function saveWithNativePicker(fileName, mimeType, base64Data) {
+  const nativeSave = window.Capacitor?.Plugins?.SaveFile;
+  if (!window.Capacitor?.isNativePlatform?.() || !nativeSave) return false;
+  await nativeSave.saveFile({fileName, mimeType, data:base64Data});
+  return true;
+}
+
 async function generateDailyReport() {
   const button = $("dailyReportBtn");
   button.disabled = true;
@@ -259,22 +266,9 @@ async function generateDailyReport() {
     for(let p=1;p<=pages;p++){pdf.setPage(p);pdf.setFont("helvetica","normal");pdf.setFontSize(7);pdf.setTextColor(...muted);pdf.text("Mercadinho Sousa · Página "+p+" de "+pages,right,pageHeight-8,{align:"right"});}
     const fileName = "relatorio-financeiro-" + date + ".pdf";
     const pdfData = pdf.output("datauristring").split(",")[1];
-    const nativeFiles = window.Capacitor?.Plugins?.Filesystem;
-    const nativeShare = window.Capacitor?.Plugins?.Share;
-    if (window.Capacitor?.isNativePlatform?.() && nativeFiles && nativeShare) {
-      const saved = await nativeFiles.writeFile({
-        path: fileName,
-        data: pdfData,
-        directory: "DOCUMENTS",
-        recursive: true
-      });
-      await nativeShare.share({
-        title: "Relatório financeiro - Mercadinho Sousa",
-        text: "Relatório diário de " + dateBR(date),
-        url: saved.uri,
-        dialogTitle: "Salvar ou compartilhar relatório PDF"
-      });
-      showToast("PDF criado. Escolha onde salvar ou compartilhar.");
+    const savedNatively = await saveWithNativePicker(fileName, "application/pdf", pdfData);
+    if (savedNatively) {
+      showToast("PDF salvo no local escolhido.");
     } else {
       const link = document.createElement("a");
       link.href = "data:application/pdf;base64," + pdfData;
@@ -308,23 +302,11 @@ async function exportBackup(){
     };
     const json = JSON.stringify(data, null, 2);
     const fileName = "backup-mercadinho-sousa-" + todayISO() + ".json";
-    const nativeFiles = window.Capacitor?.Plugins?.Filesystem;
-    const nativeShare = window.Capacitor?.Plugins?.Share;
-    if (window.Capacitor?.isNativePlatform?.() && nativeFiles && nativeShare) {
-      const saved = await nativeFiles.writeFile({
-        path: fileName,
-        data: json,
-        directory: "DOCUMENTS",
-        recursive: true
-      });
-      $("backupStatus").textContent = "Backup salvo no armazenamento do aparelho.";
-      await nativeShare.share({
-        title: "Backup - Mercadinho Sousa Financeiro",
-        text: "Cópia de segurança dos dados financeiros.",
-        url: saved.uri,
-        dialogTitle: "Salvar ou compartilhar backup"
-      });
-      showToast("Backup criado. Escolha onde salvar ou compartilhar.");
+    const base64 = btoa(unescape(encodeURIComponent(json)));
+    const savedNatively = await saveWithNativePicker(fileName, "application/json", base64);
+    if (savedNatively) {
+      $("backupStatus").textContent = "Backup salvo no local escolhido.";
+      showToast("Backup salvo com sucesso.");
     } else {
       const blob = new Blob([json], {type:"application/json"});
       const url = URL.createObjectURL(blob);
@@ -341,7 +323,7 @@ async function exportBackup(){
   } catch (err) {
     console.error(err);
     $("backupStatus").textContent = "Não foi possível criar o backup.";
-    showToast("Erro ao criar backup. Tente novamente.");
+    showToast("Salvamento cancelado ou ocorreu um erro.");
   } finally {
     button.disabled = false;
     button.textContent = originalText;
