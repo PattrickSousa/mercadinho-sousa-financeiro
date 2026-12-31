@@ -1,7 +1,9 @@
 name: Gerar APK Android
 
 on:
-  workflow_dispatch:
+  push:
+    branches:
+      - android-apk
 
 permissions:
   contents: read
