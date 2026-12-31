@@ -257,8 +257,34 @@ async function generateDailyReport() {
     pdf.text(note,left,y);
     const pages=pdf.getNumberOfPages();
     for(let p=1;p<=pages;p++){pdf.setPage(p);pdf.setFont("helvetica","normal");pdf.setFontSize(7);pdf.setTextColor(...muted);pdf.text("Mercadinho Sousa · Página "+p+" de "+pages,right,pageHeight-8,{align:"right"});}
-    pdf.save("relatorio-financeiro-"+date+".pdf");
-    showToast("PDF gerado e download iniciado!");
+    const fileName = "relatorio-financeiro-" + date + ".pdf";
+    const pdfData = pdf.output("datauristring").split(",")[1];
+    const nativeFiles = window.Capacitor?.Plugins?.Filesystem;
+    const nativeShare = window.Capacitor?.Plugins?.Share;
+    if (window.Capacitor?.isNativePlatform?.() && nativeFiles && nativeShare) {
+      const saved = await nativeFiles.writeFile({
+        path: fileName,
+        data: pdfData,
+        directory: "DOCUMENTS",
+        recursive: true
+      });
+      await nativeShare.share({
+        title: "Relatório financeiro - Mercadinho Sousa",
+        text: "Relatório diário de " + dateBR(date),
+        url: saved.uri,
+        dialogTitle: "Salvar ou compartilhar relatório PDF"
+      });
+      showToast("PDF criado. Escolha onde salvar ou compartilhar.");
+    } else {
+      const link = document.createElement("a");
+      link.href = "data:application/pdf;base64," + pdfData;
+      link.download = fileName;
+      link.style.display = "none";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      showToast("PDF gerado. Verifique a pasta de downloads.");
+    }
   } catch (err) {
     console.error(err);
     showToast("Não foi possível gerar o PDF. Tente novamente.");
