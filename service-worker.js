@@ -8,7 +8,6 @@ const FILES = [
   "./app.js",
   "./manifest.json",
   "./manifest.webmanifest",
-  "./icon.svg",
   "./icon-192.svg",
   "./icon-512.svg",
   "./icon-192.png",
