@@ -82,7 +82,7 @@
           <label for="reportDate">Data do relatório</label>
           <input id="reportDate" type="date" style="display:block;max-width:220px;margin:8px 0 14px">
           <button id="dailyReportBtn" class="button button-primary" type="button">Gerar PDF do dia</button>
-          <p class="muted" style="font-size:12px;margin-top:10px">O navegador abrirá a tela de impressão. Escolha “Salvar como PDF” para guardar ou enviar ao contador.</p>
+          <p class="muted" style="font-size:12px;margin-top:10px">O arquivo PDF será gerado e baixado diretamente para o seu aparelho.</p>
         </div>
       </div>
     </section>
@@ -133,6 +133,7 @@
   </dialog>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="jspdf.umd.min.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
