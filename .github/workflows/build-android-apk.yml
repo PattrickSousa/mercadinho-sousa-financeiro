@@ -33,6 +33,7 @@ jobs:
         run: |
           mkdir -p www
           cp index.html styles.css app.js www/
+          cp node_modules/jspdf/dist/jspdf.umd.min.js www/
           cp icon-192.png icon-512.png www/
           cp logo-mercadinho-sousa.svg www/
           cp manifest.json www/
