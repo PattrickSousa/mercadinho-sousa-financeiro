@@ -94,7 +94,9 @@ function transactionHTML(x,withActions=true){
 function renderTransactions(items){
   const q=$("transactionSearch").value.trim().toLowerCase();
   const type=$("transactionType").value;
-  const filtered=items.filter(x=>(type==="all"||x.type===type)&&x.description.toLowerCase().includes(q)).sort((a,b)=>b.date.localeCompare(a.date)||b.createdAt-a.createdAt);
+  const from=$("transactionDateFrom").value;
+  const to=$("transactionDateTo").value;
+  const filtered=items.filter(x=>(type==="all"||x.type===type)&&x.description.toLowerCase().includes(q)&&(!from||x.date>=from)&&(!to||x.date<=to)).sort((a,b)=>b.date.localeCompare(a.date)||b.createdAt-a.createdAt);
   const el=$("transactionList");el.className="record-list"+(filtered.length?"":" empty-state");
   el.innerHTML=filtered.length?filtered.map(x=>transactionHTML(x)).join(""):"Nenhuma movimentação encontrada.";
 }
@@ -236,6 +238,9 @@ $("paymentForm").addEventListener("submit",savePayment);
 $("detailPayBtn").onclick=()=>{const id=$("detailPayBtn").dataset.id;closeDialog("detailDialog");openPayment(id)};
 $("transactionSearch").oninput=()=>all("transactions").then(renderTransactions);
 $("transactionType").onchange=()=>all("transactions").then(renderTransactions);
+$("transactionDateFrom").onchange=()=>all("transactions").then(renderTransactions);
+$("transactionDateTo").onchange=()=>all("transactions").then(renderTransactions);
+$("clearTransactionFilters").onclick=()=>{$("transactionSearch").value="";$("transactionType").value="all";$("transactionDateFrom").value="";$("transactionDateTo").value="";all("transactions").then(renderTransactions)};
 $("debtSearch").oninput=()=>renderDebts(debtsCache);
 $("debtStatus").onchange=()=>renderDebts(debtsCache);
 $("exportBtn").onclick=exportBackup;
