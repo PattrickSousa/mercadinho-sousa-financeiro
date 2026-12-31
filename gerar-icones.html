@@ -1,0 +1,74 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gerar ícones Sousa Financeiro</title>
+<style>
+body {
+  font-family: Arial, sans-serif;
+  background: #f3f6fa;
+  color: #172536;
+  text-align: center;
+  padding: 30px 15px;
+}
+button {
+  display: block;
+  width: 100%;
+  max-width: 320px;
+  margin: 15px auto;
+  padding: 18px;
+  border: 0;
+  border-radius: 12px;
+  background: #1264a3;
+  color: white;
+  font-size: 16px;
+}
+</style>
+</head>
+<body>
+<h2>Ícones Sousa Financeiro</h2>
+<p>Toque nos botões para gerar os ícones PNG.</p>
+
+<button onclick="gerar(192)">Baixar ícone 192×192</button>
+<button onclick="gerar(512)">Baixar ícone 512×512</button>
+
+<script>
+function gerar(tamanho) {
+  const canvas = document.createElement("canvas");
+  canvas.width = tamanho;
+  canvas.height = tamanho;
+
+  const ctx = canvas.getContext("2d");
+  const escala = tamanho / 192;
+
+  ctx.fillStyle = "#1264a3";
+  ctx.fillRect(0, 0, tamanho, tamanho);
+
+  ctx.fillStyle = "#ffffff";
+  ctx.beginPath();
+  ctx.roundRect(18*escala, 18*escala,
+    156*escala, 156*escala, 30*escala);
+  ctx.fill();
+
+  ctx.fillStyle = "#1264a3";
+  ctx.beginPath();
+  ctx.roundRect(27*escala, 27*escala,
+    138*escala, 138*escala, 25*escala);
+  ctx.fill();
+
+  ctx.fillStyle = "#ffffff";
+  ctx.font = `bold ${57*escala}px Arial`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText("MS", 96*escala, 96*escala);
+
+  const link = document.createElement("a");
+  link.download = `icon-${tamanho}.png`;
+  link.href = canvas.toDataURL("image/png");
+  link.click();
+}
+</script>
+</body>
+</html>
