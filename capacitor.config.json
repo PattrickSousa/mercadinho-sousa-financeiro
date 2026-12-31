@@ -1,0 +1,8 @@
+{
+  "appId": "br.com.mercadinhosousa.financeiro",
+  "appName": "Sousa Financeiro",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  }
+}
