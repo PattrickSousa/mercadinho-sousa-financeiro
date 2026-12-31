@@ -34,7 +34,7 @@ jobs:
           mkdir -p www
           cp index.html styles.css app.js www/
           cp icon-192.png icon-512.png www/
-          cp logo-mercadinho-sousa.png www/
+          cp logo-mercadinho-sousa.svg www/
           cp manifest.json www/
 
       - name: Criar projeto Android
@@ -45,11 +45,11 @@ jobs:
 
       - name: Aplicar logo aos ícones Android
         run: |
-          python3 -m pip install pillow
+          python3 -m pip install pillow cairosvg
           python3 - <<'PY'
           from PIL import Image
           from pathlib import Path
-          src=Image.open('logo-mercadinho-sousa.png').convert('RGBA')
+          import cairosvg\n          cairosvg.svg2png(url='logo-mercadinho-sousa.svg',write_to='/tmp/sousa-logo.png',output_width=512,output_height=512)\n          src=Image.open('/tmp/sousa-logo.png').convert('RGBA')
           res=Path('android/app/src/main/res')
           sizes={'mipmap-mdpi':48,'mipmap-hdpi':72,'mipmap-xhdpi':96,'mipmap-xxhdpi':144,'mipmap-xxxhdpi':192}
           for folder,size in sizes.items():
