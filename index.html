@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#1264a3">
+  <meta name="description" content="Controle financeiro offline do Mercadinho Sousa">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <title>Mercadinho Sousa — Financeiro</title>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">MS</div>
+      <div><strong>Mercadinho Sousa</strong><small>Controle financeiro</small></div>
+    </div>
+    <button id="installBtn" class="button button-light hidden" type="button">Instalar app</button>
+  </header>
+
+  <main class="page">
+    <section class="welcome">
+      <div><p class="eyebrow">PAINEL FINANCEIRO</p><h1>Olá! 👋</h1><p class="muted">Acompanhe as movimentações do mercadinho.</p></div>
+      <div class="today" id="todayLabel"></div>
+    </section>
+
+    <section class="summary-grid">
+      <article class="summary-card balance-card"><span>Saldo registrado</span><strong id="balanceValue">R$ 0,00</strong><small>Entradas − saídas</small></article>
+      <article class="summary-card"><span>Entradas</span><strong id="incomeValue">R$ 0,00</strong><small id="incomeCount">0 registros</small></article>
+      <article class="summary-card"><span>Saídas</span><strong id="expenseValue">R$ 0,00</strong><small id="expenseCount">0 registros</small></article>
+      <article class="summary-card debt-card"><span>Fiados em aberto</span><strong id="debtValue">R$ 0,00</strong><small id="debtCount">0 pessoas / registros</small></article>
+    </section>
+
+    <nav class="tabs" aria-label="Seções do aplicativo">
+      <button class="tab active" data-tab="home">Visão geral</button>
+      <button class="tab" data-tab="transactions">Movimentações</button>
+      <button class="tab" data-tab="debts">Fiados</button>
+      <button class="tab" data-tab="backup">Backup e PDF</button>
+    </nav>
+
+    <section id="homePanel" class="panel">
+      <div class="section-heading"><div><p class="eyebrow">ATALHOS</p><h2>Registrar movimentação</h2></div></div>
+      <div class="action-grid">
+        <button class="action-card" id="quickIncome"><span class="action-icon income-icon">＋</span><b>Nova entrada</b><small>Venda ou recebimento</small></button>
+        <button class="action-card" id="quickExpense"><span class="action-icon expense-icon">−</span><b>Nova saída</b><small>Despesa ou retirada</small></button>
+        <button class="action-card" id="quickDebt"><span class="action-icon debt-icon">▤</span><b>Novo fiado</b><small>Registrar uma dívida</small></button>
+      </div>
+      <div class="section-heading recent-heading"><div><p class="eyebrow">HISTÓRICO</p><h2>Últimas movimentações</h2></div><button class="text-button" data-goto="transactions">Ver todas</button></div>
+      <div id="recentList" class="record-list empty-state">Nenhuma movimentação registrada ainda.</div>
+      <div class="notice"><span>💾</span><p><b>Seus dados ficam neste aparelho.</b><br>Faça backups regularmente na aba “Backup”, principalmente antes de limpar os dados do navegador ou trocar de celular.</p></div>
+    </section>
+
+    <section id="transactionsPanel" class="panel hidden">
+      <div class="section-heading"><div><p class="eyebrow">ENTRADAS E SAÍDAS</p><h2>Movimentações</h2></div><button class="button button-primary" id="addTransactionBtn">＋ Registrar</button></div>
+      <div class="filters"><input id="transactionSearch" type="search" placeholder="Buscar descrição..." aria-label="Buscar descrição"><select id="transactionType"><option value="all">Todas</option><option value="income">Entradas</option><option value="expense">Saídas</option></select></div>
+      <div id="transactionList" class="record-list empty-state">Nenhuma movimentação registrada.</div>
+    </section>
+
+    <section id="debtsPanel" class="panel hidden">
+      <div class="section-heading"><div><p class="eyebrow">CONTROLE DE CLIENTES</p><h2>Fiados</h2></div><button class="button button-primary" id="addDebtBtn">＋ Novo fiado</button></div>
+      <div class="debt-summary"><div><span>Total em aberto</span><b id="openDebtTotal">R$ 0,00</b></div><div><span>Registros pendentes</span><b id="openDebtCount">0</b></div></div>
+      <div class="filters"><input id="debtSearch" type="search" placeholder="Buscar nome da pessoa..." aria-label="Buscar pessoa"><select id="debtStatus"><option value="open">Em aberto</option><option value="paid">Pagos</option><option value="all">Todos</option></select></div>
+      <div id="debtList" class="record-list empty-state">Nenhum fiado registrado.</div>
+    </section>
+
+    <section id="backupPanel" class="panel hidden">
+      <div class="section-heading"><div><p class="eyebrow">SEGURANÇA DOS DADOS</p><h2>Backup e restauração</h2></div></div>
+      <div class="backup-card"><div class="backup-symbol">↓</div><div><h3>Salvar uma cópia</h3><p>Baixe um arquivo com suas movimentações, fiados e pagamentos. Guarde-o em um lugar seguro.</p><button id="exportBtn" class="button button-primary">Baixar backup</button></div></div>
+      <div class="backup-card"><div class="backup-symbol">↑</div><div><h3>Restaurar backup</h3><p>Importe um backup anterior. Os dados importados serão adicionados aos registros existentes, sem apagar os atuais.</p><label class="button button-outline file-label" for="importFile">Escolher arquivo</label><input id="importFile" type="file" accept=".json,application/json" hidden></div></div>
+      <div class="notice warning"><span>⚠️</span><p>Este aplicativo usa armazenamento local. Se você apagar os dados do navegador, perder o aparelho ou desinstalar de uma forma que remova os dados do site, poderá perder os registros que não tiverem backup.</p></div>
+      <p id="backupStatus" class="muted status-line"></p>
+
+      <div class="section-heading" style="margin-top:28px">
+        <div><p class="eyebrow">RELATÓRIO PARA CONTABILIDADE</p><h2>Gerar relatório diário em PDF</h2></div>
+      </div>
+      <div class="backup-card">
+        <div class="backup-symbol">▤</div>
+        <div>
+          <h3>Movimentações do dia</h3>
+          <p>Gere um relatório com entradas, saídas, pagamentos de fiado e os cálculos finais do dia selecionado.</p>
+          <label for="reportDate">Data do relatório</label>
+          <input id="reportDate" type="date" style="display:block;max-width:220px;margin:8px 0 14px">
+          <button id="dailyReportBtn" class="button button-primary" type="button">Gerar PDF do dia</button>
+          <p class="muted" style="font-size:12px;margin-top:10px">O navegador abrirá a tela de impressão. Escolha “Salvar como PDF” para guardar ou enviar ao contador.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="transactionDialog" class="modal">
+    <form id="transactionForm" method="dialog">
+      <div class="modal-head"><div><p class="eyebrow">MOVIMENTAÇÃO</p><h2 id="transactionDialogTitle">Nova entrada</h2></div><button type="button" class="close-btn" data-close="transactionDialog">×</button></div>
+      <input type="hidden" id="transactionId">
+      <label>Tipo<select id="transactionFormType" required><option value="income">Entrada</option><option value="expense">Saída</option></select></label>
+      <label>Descrição<input id="transactionDescription" required maxlength="100" placeholder="Ex.: Venda do dia, conta de luz..."></label>
+      <label>Valor (R$)<input id="transactionAmount" required inputmode="numeric" placeholder="0,00"></label>
+      <label>Data<input id="transactionDate" type="date" required></label>
+      <label>Observação (opcional)<textarea id="transactionNote" rows="2" maxlength="300" placeholder="Detalhes adicionais"></textarea></label>
+      <div class="modal-actions"><button type="button" class="button button-outline" data-close="transactionDialog">Cancelar</button><button type="submit" class="button button-primary">Salvar</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="debtDialog" class="modal">
+    <form id="debtForm" method="dialog">
+      <div class="modal-head"><div><p class="eyebrow">CONTROLE DE FIADO</p><h2>Novo fiado</h2></div><button type="button" class="close-btn" data-close="debtDialog">×</button></div>
+      <label>Nome de quem pegou o fiado<input id="debtPerson" required maxlength="100" placeholder="Nome do cliente"></label>
+      <label>Valor (R$)<input id="debtAmount" required inputmode="numeric" placeholder="0,00"></label>
+      <label>Data do fiado<input id="debtDate" type="date" required></label>
+      <label>Vencimento (opcional)<input id="debtDueDate" type="date"></label>
+      <label>Observação (opcional)<textarea id="debtNote" rows="2" maxlength="300"></textarea></label>
+      <div class="modal-actions"><button type="button" class="button button-outline" data-close="debtDialog">Cancelar</button><button type="submit" class="button button-primary">Salvar fiado</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="paymentDialog" class="modal">
+    <form id="paymentForm" method="dialog">
+      <div class="modal-head"><div><p class="eyebrow">RECEBIMENTO</p><h2>Registrar pagamento</h2></div><button type="button" class="close-btn" data-close="paymentDialog">×</button></div>
+      <input type="hidden" id="paymentDebtId">
+      <p id="paymentDebtInfo" class="muted"></p>
+      <label>Valor recebido (R$)<input id="paymentAmount" required inputmode="numeric" placeholder="0,00"></label>
+      <label>Data do pagamento<input id="paymentDate" type="date" required></label>
+      <label>Quem pagou?<input id="paymentPayer" maxlength="100" placeholder="Nome de quem realizou o pagamento"></label>
+      <label>Observação (opcional)<textarea id="paymentNote" rows="2" maxlength="300"></textarea></label>
+      <div class="modal-actions"><button type="button" class="button button-outline" data-close="paymentDialog">Cancelar</button><button type="submit" class="button button-primary">Confirmar recebimento</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="detailDialog" class="modal">
+    <div class="modal-head"><div><p class="eyebrow">DETALHES DO FIADO</p><h2 id="detailTitle">Cliente</h2></div><button type="button" class="close-btn" data-close="detailDialog">×</button></div>
+    <div id="debtDetailContent"></div>
+    <div class="modal-actions"><button type="button" class="button button-outline" data-close="detailDialog">Fechar</button><button type="button" id="detailPayBtn" class="button button-primary">＋ Receber pagamento</button></div>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="app.js"></script>
+</body>
+</html>

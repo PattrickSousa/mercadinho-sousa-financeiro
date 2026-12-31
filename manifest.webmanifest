@@ -1,0 +1,19 @@
+{
+  "name": "Mercadinho Sousa — Controle Financeiro",
+  "short_name": "Sousa Financeiro",
+  "description": "Controle local de entradas, saídas e fiados.",
+  "lang": "pt-BR",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f3f6fa",
+  "theme_color": "#1264a3",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
