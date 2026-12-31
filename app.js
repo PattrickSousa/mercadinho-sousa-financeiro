@@ -170,36 +170,103 @@ function escapeHTML(value) {
   return String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 }
 async function generateDailyReport() {
-  // Abre a janela diretamente no clique para evitar bloqueio de pop-up no Chrome mobile.
-  const reportWindow = window.open("", "_blank");
-  if (!reportWindow) { showToast("Permita pop-ups para gerar o relatório."); return; }
-  reportWindow.document.write("<p style='font-family:Arial;padding:24px'>Preparando relatório…</p>");
-  const date = $("reportDate").value || todayISO();
-  const [transactions, debts] = await Promise.all([all("transactions"), all("debts")]);
-  const dayTransactions = transactions.filter(item => item.date === date).sort((a,b) => (a.createdAt || 0) - (b.createdAt || 0));
-  const dayDebts = debts.filter(item => item.date === date).sort((a,b) => (a.createdAt || 0) - (b.createdAt || 0));
-  const incomes = dayTransactions.filter(item => item.type === "income");
-  const expenses = dayTransactions.filter(item => item.type === "expense");
-  const totalIncome = sum(incomes, item => Number(item.amount) || 0);
-  const totalExpense = sum(expenses, item => Number(item.amount) || 0);
-  const net = totalIncome - totalExpense;
-  const totalDebtIssued = sum(dayDebts, item => Number(item.amount) || 0);
-  const paymentsReceived = sum(dayDebts, debt => sum((debt.payments || []).filter(payment => payment.date === date), payment => Number(payment.amount) || 0));
-  const transactionRows = dayTransactions.length ? dayTransactions.map(item => `<tr><td>${escapeHTML(item.description)}</td><td>${item.type === "income" ? "Entrada" : "Saída"}</td><td class="number ${item.type === "income" ? "income" : "expense"}">${item.type === "income" ? "+" : "−"} ${money(item.amount)}</td><td>${escapeHTML(item.note || "—")}</td></tr>`).join("") : `<tr><td colspan="4" class="empty">Nenhuma movimentação de caixa nesta data.</td></tr>`;
-  const debtRows = dayDebts.length ? dayDebts.map(debt => `<tr><td>${escapeHTML(debt.person)}</td><td>${dateBR(debt.date)}</td><td class="number">${money(debt.amount)}</td><td class="number">${money(sum(debt.payments || [], p => p.amount))}</td><td class="number">${money(remaining(debt))}</td></tr>`).join("") : `<tr><td colspan="5" class="empty">Nenhum fiado cadastrado nesta data.</td></tr>`;
-  reportWindow.document.open();
-  reportWindow.document.write(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Relatório financeiro - ${dateBR(date)}</title>
-  <style>*{box-sizing:border-box}body{font-family:Arial,sans-serif;color:#17212b;margin:28px;font-size:12px}header{border-bottom:2px solid #176391;padding-bottom:14px;margin-bottom:20px}h1{font-size:21px;margin:0 0 5px}h2{font-size:15px;margin:24px 0 9px;color:#145d87}p{margin:4px 0;color:#56616c}.summary{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:18px 0}.box{border:1px solid #d9e0e6;border-radius:8px;padding:12px}.box span{display:block;color:#59636d;margin-bottom:6px}.box strong{font-size:17px}.positive{color:#16804b}.negative{color:#b33b35}table{width:100%;border-collapse:collapse;margin-top:8px}th,td{border-bottom:1px solid #dfe4e8;padding:8px 6px;text-align:left;vertical-align:top}th{background:#edf3f7;font-weight:700}.number{text-align:right;white-space:nowrap}.empty{text-align:center;color:#69737c;padding:16px}.calculations{border:1px solid #cfd9e0;border-radius:8px;padding:14px;margin-top:12px}.calc-line{display:flex;justify-content:space-between;padding:5px 0}.total{border-top:1px solid #cfd9e0;margin-top:7px;padding-top:10px;font-weight:bold;font-size:15px}.note{margin-top:18px;font-size:10px;color:#69737c}.actions{margin:0 0 18px}.actions button{padding:9px 14px}@media print{body{margin:14mm}.actions{display:none}thead{display:table-header-group}tr{break-inside:avoid}}@media(max-width:600px){body{margin:16px}.summary{grid-template-columns:1fr}}</style></head><body>
-  <div class="actions"><button onclick="window.print()">Imprimir / Salvar como PDF</button></div><header><h1>Mercadinho Sousa</h1><p>Relatório diário de movimentações financeiras</p><p>Data: <strong>${dateBR(date)}</strong></p></header>
-  <div class="summary"><div class="box"><span>Total de entradas</span><strong class="positive">${money(totalIncome)}</strong></div><div class="box"><span>Total de saídas</span><strong class="negative">${money(totalExpense)}</strong></div><div class="box"><span>Resultado do dia</span><strong>${money(net)}</strong></div></div>
-  <h2>1. Movimentações de caixa</h2><table><thead><tr><th>Descrição</th><th>Tipo</th><th class="number">Valor</th><th>Observação / identificação</th></tr></thead><tbody>${transactionRows}</tbody></table>
-  <h2>2. Fiados cadastrados no dia</h2><p>Os valores de fiado concedidos são apresentados separadamente e não são somados às entradas de caixa.</p><table><thead><tr><th>Cliente</th><th>Data</th><th class="number">Valor original</th><th class="number">Total recebido*</th><th class="number">Saldo atual*</th></tr></thead><tbody>${debtRows}</tbody></table>
-  <h2>3. Resumo e cálculos finais</h2><div class="calculations"><div class="calc-line"><span>Entradas do dia</span><strong>${money(totalIncome)}</strong></div><div class="calc-line"><span>(−) Saídas do dia</span><strong>${money(totalExpense)}</strong></div><div class="calc-line total"><span>Saldo líquido do dia (entradas − saídas)</span><strong>${money(net)}</strong></div><div class="calc-line"><span>Pagamentos de fiado recebidos nesta data (incluídos nas entradas)</span><strong>${money(paymentsReceived)}</strong></div><div class="calc-line"><span>Novos fiados concedidos nesta data (fora do caixa)</span><strong>${money(totalDebtIssued)}</strong></div></div>
-  <p class="note">* Total recebido e saldo atual dos fiados cadastrados nesta data consideram o histórico completo até o momento da emissão. Os pagamentos recebidos no dia já estão incluídos nas entradas; não devem ser somados novamente. Relatório gerado em ${new Date().toLocaleString("pt-BR")}.</p></body></html>`);
-  reportWindow.document.close();
-  showToast("Relatório diário preparado. Escolha Salvar como PDF.");
+  const button = $("dailyReportBtn");
+  button.disabled = true;
+  button.textContent = "Gerando PDF…";
+  try {
+    const date = $("reportDate").value || todayISO();
+    const [transactions, debts] = await Promise.all([all("transactions"), all("debts")]);
+    const dayTransactions = transactions.filter(item => item.date === date).sort((a,b) => (a.createdAt || 0) - (b.createdAt || 0));
+    const dayDebts = debts.filter(item => item.date === date).sort((a,b) => (a.createdAt || 0) - (b.createdAt || 0));
+    const incomes = dayTransactions.filter(item => item.type === "income");
+    const expenses = dayTransactions.filter(item => item.type === "expense");
+    const totalIncome = sum(incomes, item => Number(item.amount) || 0);
+    const totalExpense = sum(expenses, item => Number(item.amount) || 0);
+    const net = totalIncome - totalExpense;
+    const totalDebtIssued = sum(dayDebts, item => Number(item.amount) || 0);
+    const paymentsReceived = sum(dayDebts, debt => sum((debt.payments || []).filter(payment => payment.date === date), payment => Number(payment.amount) || 0));
+    if (!window.jspdf || !window.jspdf.jsPDF) throw new Error("Biblioteca de PDF não carregada.");
+    const { jsPDF } = window.jspdf;
+    const pdf = new jsPDF({orientation:"portrait",unit:"mm",format:"a4"});
+    const pageWidth = pdf.internal.pageSize.getWidth();
+    const pageHeight = pdf.internal.pageSize.getHeight();
+    const left = 15, right = pageWidth - 15;
+    let y = 17;
+    const blue = [18,100,163], dark = [23,37,54], muted = [105,119,133];
+    const addPageIfNeeded = (height=8) => { if (y + height > pageHeight - 16) { pdf.addPage(); y = 17; } };
+    const line = (label, value, opts={}) => {
+      addPageIfNeeded(8);
+      pdf.setFont("helvetica", opts.bold ? "bold" : "normal");
+      pdf.setFontSize(opts.size || 9);
+      pdf.setTextColor(...(opts.color || dark));
+      pdf.text(String(label), left, y);
+      pdf.text(String(value), right, y, {align:"right"});
+      y += opts.gap || 6;
+    };
+    const section = (title) => {
+      addPageIfNeeded(13); y += 4;
+      pdf.setFillColor(235,243,249); pdf.roundedRect(left,y-5,pageWidth-30,9,1,1,"F");
+      pdf.setFont("helvetica","bold"); pdf.setFontSize(10); pdf.setTextColor(...blue);
+      pdf.text(title,left+3,y+1); y += 11;
+    };
+    const wrapped = (value, width) => pdf.splitTextToSize(String(value || "—"), width);
+    const row = (cells, widths, opts={}) => {
+      const lines = cells.map((v,i)=>wrapped(v,widths[i]-3));
+      const count = Math.max(...lines.map(a=>a.length));
+      const h = Math.max(7,count*4.1+2); addPageIfNeeded(h);
+      if (opts.header) { pdf.setFillColor(235,243,249); pdf.rect(left,y-4,pageWidth-30,h,"F"); }
+      pdf.setFont("helvetica",opts.header?"bold":"normal"); pdf.setFontSize(opts.header?7.5:7.2); pdf.setTextColor(...(opts.header?blue:dark));
+      let x=left;
+      lines.forEach((arr,i)=>{ pdf.text(arr,x+1,y); x+=widths[i]; });
+      y+=h;
+      pdf.setDrawColor(225,231,236); pdf.line(left,y-1,right,y-1);
+    };
+    pdf.setFont("helvetica","bold"); pdf.setFontSize(19); pdf.setTextColor(...blue);
+    pdf.text("Mercadinho Sousa",left,y); y+=7;
+    pdf.setFont("helvetica","normal"); pdf.setFontSize(10); pdf.setTextColor(...muted);
+    pdf.text("Relatório diário de movimentações financeiras",left,y); y+=6;
+    pdf.setFont("helvetica","bold"); pdf.setTextColor(...dark);
+    pdf.text("Data: "+dateBR(date),left,y); y+=7;
+    pdf.setDrawColor(...blue); pdf.setLineWidth(.7); pdf.line(left,y,right,y); y+=8;
+    section("RESUMO DO DIA");
+    line("Total de entradas",money(totalIncome),{bold:true,color:[22,128,91]});
+    line("Total de saídas",money(totalExpense),{bold:true,color:[182,69,58]});
+    line("Resultado líquido (entradas − saídas)",money(net),{bold:true,size:10,gap:8});
+    section("1. MOVIMENTAÇÕES DE CAIXA");
+    const txWidths=[64,25,31,60];
+    row(["Descrição","Tipo","Valor","Observação"],txWidths,{header:true});
+    if(!dayTransactions.length) row(["Nenhuma movimentação nesta data","","",""],txWidths);
+    dayTransactions.forEach(item=>row([item.description,item.type==="income"?"Entrada":"Saída",(item.type==="income"?"+ ":"− ")+money(item.amount),item.note||"—"],txWidths));
+    section("2. FIADOS CADASTRADOS NO DIA");
+    pdf.setFont("helvetica","normal"); pdf.setFontSize(8); pdf.setTextColor(...muted);
+    const info=wrapped("Fiados concedidos são apresentados separadamente e não entram no total de entradas do caixa.",pageWidth-30);
+    pdf.text(info,left,y); y+=info.length*4+4;
+    const debtWidths=[43,23,35,35,44];
+    row(["Cliente","Data","Valor original","Recebido*","Saldo atual*"],debtWidths,{header:true});
+    if(!dayDebts.length) row(["Nenhum fiado cadastrado","","","",""],debtWidths);
+    dayDebts.forEach(debt=>row([debt.person,dateBR(debt.date),money(debt.amount),money(sum(debt.payments||[],p=>p.amount)),money(remaining(debt))],debtWidths));
+    section("3. RESUMO E CÁLCULOS FINAIS");
+    line("Entradas do dia",money(totalIncome));
+    line("(−) Saídas do dia",money(totalExpense));
+    line("Saldo líquido do dia",money(net),{bold:true,size:10,gap:8});
+    line("Pagamentos de fiado recebidos nesta data",money(paymentsReceived));
+    line("Novos fiados concedidos nesta data (fora do caixa)",money(totalDebtIssued));
+    addPageIfNeeded(16); y+=5;
+    pdf.setFont("helvetica","italic"); pdf.setFontSize(7); pdf.setTextColor(...muted);
+    const note=wrapped("* Recebido e saldo atual dos fiados consideram o histórico completo até a emissão. Pagamentos de fiado já estão incluídos nas entradas. Relatório gerado em "+new Date().toLocaleString("pt-BR")+".",pageWidth-30);
+    pdf.text(note,left,y);
+    const pages=pdf.getNumberOfPages();
+    for(let p=1;p<=pages;p++){pdf.setPage(p);pdf.setFont("helvetica","normal");pdf.setFontSize(7);pdf.setTextColor(...muted);pdf.text("Mercadinho Sousa · Página "+p+" de "+pages,right,pageHeight-8,{align:"right"});}
+    pdf.save("relatorio-financeiro-"+date+".pdf");
+    showToast("PDF gerado e download iniciado!");
+  } catch (err) {
+    console.error(err);
+    showToast("Não foi possível gerar o PDF. Tente novamente.");
+  } finally {
+    button.disabled = false;
+    button.textContent = "Gerar PDF do dia";
+  }
 }
-
 async function exportBackup(){
   const data={app:"Mercadinho Sousa Financeiro",version:1,exportedAt:new Date().toISOString(),transactions:await all("transactions"),debts:await all("debts")};
   const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
