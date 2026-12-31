@@ -13,7 +13,7 @@
 <body>
   <header class="topbar">
     <div class="brand">
-      <div class="brand-mark">MS</div>
+      <img class="brand-logo" src="./logo-mercadinho-sousa.png" alt="Logo Mercadinho Sousa">
       <div><strong>Mercadinho Sousa</strong><small>Controle financeiro</small></div>
     </div>
     <button id="installBtn" class="button button-light hidden" type="button">Instalar app</button>
@@ -53,7 +53,7 @@
 
     <section id="transactionsPanel" class="panel hidden">
       <div class="section-heading"><div><p class="eyebrow">ENTRADAS E SAÍDAS</p><h2>Movimentações</h2></div><button class="button button-primary" id="addTransactionBtn">＋ Registrar</button></div>
-      <div class="filters"><input id="transactionSearch" type="search" placeholder="Buscar descrição..." aria-label="Buscar descrição"><select id="transactionType"><option value="all">Todas</option><option value="income">Entradas</option><option value="expense">Saídas</option></select></div>
+      <div class="filters transaction-filters"><input id="transactionSearch" type="search" placeholder="Buscar descrição..." aria-label="Buscar descrição"><select id="transactionType"><option value="all">Todas</option><option value="income">Entradas</option><option value="expense">Saídas</option></select><label class="date-filter">De <input id="transactionDateFrom" type="date" aria-label="Data inicial"></label><label class="date-filter">Até <input id="transactionDateTo" type="date" aria-label="Data final"></label><button id="clearTransactionFilters" class="mini-button clear-filters" type="button">Limpar filtros</button></div>
       <div id="transactionList" class="record-list empty-state">Nenhuma movimentação registrada.</div>
     </section>
 
